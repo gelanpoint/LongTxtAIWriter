@@ -1,0 +1,7 @@
+PyQt5==5.15.9
+requests==2.31.0
+PyYAML==6.0.1
+ratelimit==2.2.1
+python-dotenv==1.0.0
+aiohttp==3.9.3
+markdown==3.8.2

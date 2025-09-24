@@ -1,0 +1,49 @@
+model: DeepSeek-V2
+output_font: 楷体,16,-1,5,50,0,0,0,0,0
+output_font_size: 16
+pre_input_names:
+- magical girl
+- test
+- 人物设定：蒂斯俄雅
+- 作家设定
+- 使徒
+- 字体颜色设定
+- 字数设定
+- 家族
+- 指导1
+- 指导2
+- 描写范例
+- 柏修家介绍
+- 猫娘
+- 第一幕
+- 第三幕
+- 第二幕
+- 第二幕修改
+- 第四幕
+- 过滤设置
+- 重复设置
+- 预输入 11
+pre_inputs_enabled:
+- false
+- false
+- true
+- false
+- false
+- false
+- false
+- false
+- false
+- false
+- false
+- false
+- false
+- false
+- false
+- false
+- false
+- false
+- false
+- false
+- false
+temperature: 0.7
+theme: dark

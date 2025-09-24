@@ -1,0 +1,7 @@
+# 基础配置
+app_name: "AI交互系统"
+version: "1.0.0"
+debug: false
+log_level: "INFO"
+load_history: true
+ui_mode: "gui"  # gui/cli
