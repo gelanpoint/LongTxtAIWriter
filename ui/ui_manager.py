@@ -211,7 +211,16 @@ class UIManager:
         model_label = QLabel("模型选择:")
         model_layout.addWidget(model_label)
         self.model_combo = QComboBox()
-        self.model_combo.addItems(["GPT-4", "Claude-3", "Gemini Pro", "DeepSeek-V2", "DeepSeek-Coder", "其他模型"])
+        self.model_combo.addItems([
+            "claude-opus-4-6",
+            "claude-sonnet-5-6",
+            "kimi-k3.1-pro",
+            "kimi-k3.2-flash",
+            "glm-5.4",
+            "deepseek-v4-pro-0813",
+            "deepseek-v4.1-flash",
+            "其他模型",
+        ])
         self.model_combo.setStyleSheet("""
             color: #FFFFFF;
             background-color: #1E2A38;

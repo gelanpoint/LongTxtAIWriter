@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NovelWriter Studio</title>
+  <link rel="stylesheet" href="/static/style.css?v=20270101g" />
+</head>
+<body>
+  <div class="studio-shell" id="studioShell">
+    <!-- 顶部静谧导航栏 -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="toggleLeftBtn" class="icon-btn" title="切换左侧设定栏" aria-label="切换左侧栏">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+        </button>
+        <div class="brand-lockup">
+          <span class="brand-mark">N</span>
+          <span class="brand-name">NovelWriter</span>
+        </div>
+        <span class="sep-slash">/</span>
+        <input id="chapterTitleInput" class="topbar-title-input" type="text" placeholder="未命名章节" aria-label="章节标题" />
+      </div>
+
+      <!-- 中央视图切换：把构思与正文彻底解耦，正文独享 80% 视觉呼吸感 -->
+      <nav class="stage-switcher" role="tablist" aria-label="工作台视图">
+        <button id="viewPlanBtn" class="stage-tab" data-view="plan" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+          <span>构思与分镜</span>
+          <span id="outlineCountPill" class="micro-pill hidden">0</span>
+        </button>
+        <button id="viewWriteBtn" class="stage-tab active" data-view="write" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>正文写作</span>
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <!-- 模型快捷弹层入口（告别顶部两个丑陋原生下拉框） -->
+        <div class="popover-anchor">
+          <button id="modelPopoverBtn" class="ghost-pill model-pill" type="button" title="切换写作模型与工具模型">
+            <span class="status-dot"></span>
+            <span id="activeModelLabel">加载中...</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div id="modelPopoverBackdrop" class="model-popover-backdrop hidden" aria-hidden="true"></div>
+          <div id="modelPopover" class="popover-menu hidden">
+            <div class="popover-head-row">
+              <div class="popover-title">模型路由与思考配置</div>
+              <div class="popover-head-actions">
+                <button id="refreshModelsBtn" class="text-btn model-refresh-btn" type="button" title="重新从网关拉取全部可用模型">
+                  <span id="modelCountLabel">加载中...</span> ↻
+                </button>
+                <button id="closeModelPopoverBtn" class="icon-btn popover-close-btn" type="button" title="关闭模型配置" aria-label="关闭模型配置">✕</button>
+              </div>
+            </div>
+
+            <input id="writerModelSelect" type="hidden" />
+            <input id="toolModelSelect" type="hidden" />
+            <input id="surgeryModelSelect" type="hidden" />
+            <input id="bankModelSelect" type="hidden" />
+
+            <!-- 点击选择当前要修改的模型槽位 -->
+            <div class="model-target-slots">
+              <button id="writerModelSlot" class="model-slot active" data-target="writer" type="button">
+                <span class="slot-label">正文写作</span>
+                <span id="writerSlotValue" class="slot-val">加载中...</span>
+              </button>
+              <div class="model-slot-wrap">
+                <button id="toolModelSlot" class="model-slot" data-target="tool" type="button">
+                  <span class="slot-label">细纲规划</span>
+                  <span id="toolSlotValue" class="slot-val">加载中...</span>
+                </button>
+                <button id="syncToolToWriterBtn" class="sync-slot-btn" type="button" title="将细纲规划模型设为与正文写作模型一致">同写作</button>
+              </div>
+              <button id="surgeryModelSlot" class="model-slot" data-target="surgery" type="button">
+                <span class="slot-label">微创手术 / 诊断</span>
+                <span id="surgerySlotValue" class="slot-val">加载中...</span>
+              </button>
+              <button id="bankModelSlot" class="model-slot" data-target="bank" type="button">
+                <span class="slot-label">长尾词库生成</span>
+                <span id="bankSlotValue" class="slot-val">加载中...</span>
+              </button>
+            </div>
+
+            <!-- 全量模型搜索与快捷筛选 -->
+            <div class="model-search-box">
+              <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="modelSearchInput" type="search" autocomplete="off" placeholder="搜索全部模型（flash / uncensored / haiku）或回车直输..." />
+            </div>
+
+            <div id="modelFilterChips" class="model-filter-chips">
+              <button type="button" class="filter-chip active" data-filter="all">全部</button>
+              <button type="button" class="filter-chip" data-filter="recommended">推荐</button>
+              <button type="button" class="filter-chip" data-filter="flash">Flash</button>
+              <button type="button" class="filter-chip" data-filter="uncensored">去审查</button>
+              <button type="button" class="filter-chip" data-filter="deepseek">DeepSeek</button>
+              <button type="button" class="filter-chip" data-filter="claude">Claude</button>
+              <button type="button" class="filter-chip" data-filter="qwen">Qwen</button>
+              <button type="button" class="filter-chip" data-filter="kimi">Kimi</button>
+              <button type="button" class="filter-chip" data-filter="glm">GLM</button>
+            </div>
+
+            <div id="modelPickerList" class="model-picker-list" role="listbox" aria-label="全部可用模型"></div>
+
+            <div class="pop-row-2x2">
+              <label class="pop-field">
+                <span>写作思考</span>
+                <select id="writerReasoningSelect" aria-label="写作思考强度">
+                  <option value="auto">自动</option>
+                  <option value="none">关闭</option>
+                  <option value="minimal">极简</option>
+                  <option value="low">轻度</option>
+                  <option value="medium">中度</option>
+                  <option value="high">深度</option>
+                </select>
+              </label>
+              <label class="pop-field">
+                <span>细纲思考</span>
+                <select id="toolReasoningSelect" aria-label="细纲思考强度">
+                  <option value="auto">自动</option>
+                  <option value="none">关闭</option>
+                  <option value="minimal">极简</option>
+                  <option value="low">轻度</option>
+                  <option value="medium">中度</option>
+                  <option value="high">深度</option>
+                </select>
+              </label>
+              <label class="pop-field">
+                <span>手术 / 诊断思考</span>
+                <select id="surgeryReasoningSelect" aria-label="手术与诊断思考强度">
+                  <option value="auto">自动</option>
+                  <option value="none">关闭</option>
+                  <option value="minimal">极简</option>
+                  <option value="low">轻度</option>
+                  <option value="medium">中度</option>
+                  <option value="high">深度</option>
+                </select>
+              </label>
+              <label class="pop-field">
+                <span>词库思考</span>
+                <select id="bankReasoningSelect" aria-label="词库思考强度">
+                  <option value="low">轻度(推荐)</option>
+                  <option value="none">关闭</option>
+                  <option value="minimal">极简</option>
+                  <option value="auto">自动</option>
+                  <option value="medium">中度</option>
+                  <option value="high">深度</option>
+                </select>
+              </label>
+            </div>
+            <div class="pop-stream-section">
+              <span class="field-inline-head">
+                <span>各阶段流式输出开关</span>
+                <span class="muted-text">关闭则整包返回</span>
+              </span>
+              <div class="pop-stream-grid">
+                <label class="pop-stream-item" title="正文写作流式输出（关闭则等整段写完一次性返回）">
+                  <input id="writerStreamToggle" type="checkbox" class="toggle-switch" checked />
+                  <span>写作流式</span>
+                </label>
+                <label class="pop-stream-item" title="细纲规划流式输出（关闭则直接非流式整包规划）">
+                  <input id="toolStreamToggle" type="checkbox" class="toggle-switch" checked />
+                  <span>细纲流式</span>
+                </label>
+                <label class="pop-stream-item" title="微创手术流式工具调用（关闭则每步非流式整包返回）">
+                  <input id="surgeryStreamToggle" type="checkbox" class="toggle-switch" checked />
+                  <span>手术流式</span>
+                </label>
+                <label class="pop-stream-item" title="长尾词库生成流式输出（关闭则整包返回词库）">
+                  <input id="bankStreamToggle" type="checkbox" class="toggle-switch" checked />
+                  <span>词库流式</span>
+                </label>
+              </div>
+            </div>
+            <div class="pop-field">
+              <span class="field-inline-head">
+                <span>思考 Token 预算</span>
+                <span class="muted-text">0 = 自动不限</span>
+              </span>
+              <div class="pop-budget-row">
+                <input id="popThinkingBudget" type="number" min="0" max="32768" step="256" value="0" aria-label="思考 Token 预算" />
+                <div class="budget-presets" data-budget-group="pop">
+                  <button type="button" class="budget-chip" data-budget="0">自动</button>
+                  <button type="button" class="budget-chip" data-budget="1024">1k</button>
+                  <button type="button" class="budget-chip" data-budget="2048">2k</button>
+                  <button type="button" class="budget-chip" data-budget="4096">4k</button>
+                </div>
+              </div>
+            </div>
+            <div class="pop-footer">
+              <button id="openApiFromPopBtn" class="text-btn" type="button">配置 API 网关与高级参数 →</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="lanBadgeBtn" class="ghost-pill lan-pill" type="button" title="点击复制局域网访问地址">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+          <span id="lanUrlText">10086</span>
+        </button>
+
+        <button id="chaptersBtn" class="icon-btn" type="button" title="章节存档">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </button>
+
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="切换暗夜墨韵 / 羊皮暖纸主题">
+          <svg id="themeIconSun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+
+        <button id="focusModeBtn" class="icon-btn" type="button" title="专注码字模式">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+
+        <button id="passcodeHubBtn" class="ghost-pill hub-pill hidden" type="button" title="密钥分发中心（分配子号与赠送额度）" aria-label="分发密钥">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.85 12.15 21 2"/><path d="m18 5 3 3"/><path d="m15 8 2 2"/></svg>
+          <span class="hub-btn-label">分发密钥</span>
+        </button>
+
+        <button id="apiConfigBtn" class="icon-btn" type="button" title="API 与参数设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+
+        <button id="toggleRightBtn" class="icon-btn" title="切换右侧审校检查栏" aria-label="切换右侧栏">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 三栏工作室 -->
+    <div class="workspace" id="workspaceGrid">
+      <!-- 左栏：可收起为窄图标轨的历史章节 & 设定积木侧栏 -->
+      <aside class="rail rail-left" id="blocksPanel">
+        <!-- 折叠态极窄竖条（48-52px，类似 ChatGPT / Antigravity 左侧任务栏） -->
+        <div class="rail-mini-bar" aria-label="左侧快捷导航">
+          <button id="miniExpandLeftBtn" class="mini-rail-btn" type="button" title="展开左侧栏">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <button id="miniNewChapterBtn" class="mini-rail-btn mini-rail-accent" type="button" title="新建空白章节">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </button>
+          <span class="mini-rail-sep"></span>
+          <button id="miniHistoryBtn" class="mini-rail-btn" data-left-tab="history" type="button" title="历史章节">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+            <span id="miniHistoryBadge" class="mini-rail-badge hidden">0</span>
+          </button>
+          <button id="miniBlocksBtn" class="mini-rail-btn active" data-left-tab="blocks" type="button" title="设定积木">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span id="miniBlocksBadge" class="mini-rail-badge hidden">0</span>
+          </button>
+          <div class="mini-rail-spacer"></div>
+          <button id="miniImportBtn" class="mini-rail-btn" type="button" title="导入本地设定 (.md / .txt / .json)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </button>
+        </div>
+
+        <!-- 展开态完整侧栏 -->
+        <div class="rail-expanded-body">
+          <div class="left-rail-header">
+            <div class="left-rail-tabs" role="tablist">
+              <button class="left-tab" data-left-tab="history" type="button">
+                历史章节 <span id="leftHistoryCountBadge" class="ins-badge">0</span>
+              </button>
+              <button class="left-tab active" data-left-tab="blocks" type="button">
+                设定积木 <span id="leftBlocksCountBadge" class="ins-badge">0/0</span>
+              </button>
+            </div>
+            <button id="collapseLeftBtn" class="icon-btn left-collapse-btn" type="button" title="收起为窄图标栏" aria-label="收起左侧栏">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button id="closeLeftDrawerBtn" class="icon-btn drawer-close-btn" type="button" title="关闭左侧抽屉" aria-label="关闭左侧抽屉">✕</button>
+          </div>
+
+          <input id="importBlocksInput" type="file" accept=".md,.txt,.json" multiple class="hidden" />
+
+          <!-- 视图 1：历史章节（类似 ChatGPT / Antigravity 左侧历史任务栏） -->
+          <div id="leftPaneHistory" class="left-pane">
+            <div class="history-top-bar">
+              <button id="newChapterBtn" class="new-chapter-btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                <span>新建空白章节</span>
+              </button>
+              <div class="sidebar-search-wrap">
+                <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="sidebarChapterSearch" type="search" autocomplete="off" placeholder="检索历史章节..." />
+              </div>
+            </div>
+            <div id="sidebarChaptersList" class="history-list">
+              <div class="empty-state compact">暂无已保存章节，按 Ctrl+S 保存当前章。</div>
+            </div>
+            <div class="rail-foot">
+              按 Ctrl+S 随时归档当前章节到历史列表
+            </div>
+          </div>
+
+          <!-- 视图 2：设定积木 -->
+          <div id="leftPaneBlocks" class="left-pane active">
+            <div class="rail-subhead">
+              <div class="rail-meta" id="blocksSummary" title="汇总包含每块的标题与分隔符模板开销">0/0 已启用 · ~0t</div>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <button id="importBlocksBtn" class="icon-btn" type="button" title="批量导入本地 .md / .txt / .json 预设文件">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </button>
+                <button id="newBlockBtn" class="icon-btn icon-btn-accent" type="button" title="新建设定积木块">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="blocksList" class="blocks-list"></div>
+
+            <div class="rail-foot">
+              支持拖拽或点上方按钮导入 .txt / .md / .json 设定
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 中央舞台 -->
+      <main class="center-stage">
+        <!-- 视图 A：构思与分镜 -->
+        <section id="planView" class="stage-view hidden">
+          <div class="editorial-container plan-container">
+            <div class="section-intro">
+              <h1>构思与分镜</h1>
+              <p>先定剧情、硬约束与逐段细纲，再进入正文台丝滑流式成稿。</p>
+            </div>
+
+            <div class="clean-card">
+              <div class="clean-card-head">
+                <span class="label-caps">本章剧情构思</span>
+                <button id="fillDemoBtn" class="text-btn" type="button">填入示例剧情</button>
+              </div>
+              <textarea id="promptInput" class="story-prompt-input" rows="5" placeholder="写下这一章的核心冲突、转折、场景氛围与结尾钩子（角色与世界观放在左侧积木块里按需勾选）..."></textarea>
+
+              <div class="param-strip">
+                <label class="param-field">
+                  <span>细纲段数</span>
+                  <input id="segmentCountInput" type="number" min="1" max="12" value="2" />
+                </label>
+                <label class="param-field">
+                  <span>目标总字数</span>
+                  <input id="targetWordsInput" type="number" min="300" max="30000" step="200" value="2600" />
+                </label>
+                <label class="param-field">
+                  <span>创作温度</span>
+                  <input id="tempInput" type="number" min="0" max="1.5" step="0.05" value="0.78" />
+                </label>
+                <label class="param-field">
+                  <span>写作思考</span>
+                  <select id="planReasoningSelect" aria-label="写作思考强度">
+                    <option value="auto">默认 (自动)</option>
+                    <option value="none">关闭 (极速)</option>
+                    <option value="minimal">极简</option>
+                    <option value="low">轻度</option>
+                    <option value="medium">中度</option>
+                    <option value="high">深度</option>
+                  </select>
+                </label>
+                <label class="param-field" title="每写完一段立刻洗净本段再喂给下一段，斩断 AI 腔滚雪球传染且不破坏前文缓存">
+                  <span>段间自动手术</span>
+                  <select id="interSegSurgerySelect" aria-label="段间自动手术模式">
+                    <option value="off">关闭（成稿后统一手术）</option>
+                    <option value="fast">极速洗稿（推荐·去报错防传染）</option>
+                    <option value="deep">深度 Harness（每段读设定精修）</option>
+                  </select>
+                </label>
+                <label class="param-field param-grow">
+                  <span>额外禁词（逗号分隔）</span>
+                  <input id="bannedWordsInput" type="text" placeholder="已内置常见 AI 烂梗，可补充自定义禁词" />
+                </label>
+              </div>
+
+              <div class="plan-cta-row">
+                <button id="planBtn" class="btn btn-primary" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  <span>生成结构化细纲</span>
+                </button>
+                <button id="writeFromPlanBtn" class="btn btn-amber" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <span>进入正文流式写作</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 双阶段上下文长尾词库 & 随机种子抽签卡片 -->
+            <div class="clean-card bank-card" id="keywordBankCard">
+              <div class="clean-card-head bank-card-head">
+                <div class="bank-title-group">
+                  <span class="label-caps">上下文长尾词库 & 随机种子</span>
+                  <div class="bank-stage-tabs" role="tablist">
+                    <button id="bankTabPlanBtn" class="bank-stage-tab" data-bank-stage="plan" type="button">细纲阶段词库</button>
+                    <button id="bankTabWriteBtn" class="bank-stage-tab active" data-bank-stage="write" type="button">正文阶段词库</button>
+                  </div>
+                </div>
+                <label class="switch-field bank-enable-switch">
+                  <input id="bankStageEnabled" type="checkbox" class="toggle-switch" />
+                  <span id="bankStageEnabledLabel">启用正文抽签</span>
+                </label>
+              </div>
+
+              <div class="param-strip">
+                <label class="param-field param-grow-sm">
+                  <span>抽签运行模式</span>
+                  <select id="bankModeSelect" aria-label="词库运行模式">
+                    <option value="realtime">逐段实时现造（推荐：每段带最新前文造库→采样→写作）</option>
+                    <option value="static">静态复用词库（先造 1 份，可提前预览/省费）</option>
+                  </select>
+                </label>
+                <label class="param-field">
+                  <span>生成焦距预设</span>
+                  <select id="bankFocusSelect" aria-label="词库焦距预设"></select>
+                </label>
+                <label class="param-field">
+                  <span>生成词数</span>
+                  <input id="bankTargetCount" type="number" min="30" max="200" step="10" value="120" />
+                </label>
+                <label class="param-field">
+                  <span>跳过前俗词</span>
+                  <input id="bankSkipHead" type="number" min="0" max="100" step="5" value="25" />
+                </label>
+                <label class="param-field">
+                  <span>每段抽词</span>
+                  <input id="bankDrawCount" type="number" min="1" max="8" value="3" />
+                </label>
+              </div>
+
+              <label class="field">
+                <span class="field-inline-head">
+                  <span>额外生成提示词（自由指定想要的方向、尺度、动作反应或避讳）</span>
+                  <span id="bankMetaLabel" class="muted-text">当前词库：0 词</span>
+                </span>
+                <textarea id="bankCustomPromptInput" rows="2" placeholder="可选：例如「聚焦具体动作力道、即时身体反应与人物反差拉扯，严禁环境水词和抒情比喻」——不填则按上方焦距预设 + 当前设定积木与构思自动生成。"></textarea>
+              </label>
+
+              <div class="bank-actions-row">
+                <button id="genBankBtn" class="btn btn-ghost btn-sm" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                  <span id="genBankBtnText">按当前上下文生成词库</span>
+                </button>
+                <div class="seed-roll-bar">
+                  <span class="muted-text">Seed #</span>
+                  <input id="bankSeedInput" type="number" min="1" max="9999999" value="204917" aria-label="随机种子" />
+                  <button id="rollSeedBtn" class="btn btn-amber btn-sm" type="button">重骰抽签</button>
+                </div>
+              </div>
+
+              <div id="drawnKeywordsBox" class="drawn-keywords-box">
+                <span class="muted-text">生成词库并点击「重骰抽签」后，此处预览即将送入模型的长尾灵感词。</span>
+              </div>
+
+              <details id="bankEditorDetails" class="raw-diff-details">
+                <summary>查看 / 手工编辑当前词库（每行一条）</summary>
+                <textarea id="bankItemsEditor" class="bank-items-editor" rows="6" placeholder="每行一条关键词，可自由增删改后保存..."></textarea>
+                <div class="bank-editor-foot">
+                  <span class="muted-text">跳过头部俗词后，后端按随机种子从后段长尾区 0 成本抽签。</span>
+                  <button id="saveBankItemsBtn" class="btn btn-primary btn-xs" type="button">保存词库修改</button>
+                </div>
+              </details>
+            </div>
+
+            <div class="storyboard-section">
+              <div class="storyboard-head">
+                <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+                  <span class="label-caps">细纲分镜卡片</span>
+                  <span id="outlineSummaryChip" class="muted-inline">0 段</span>
+                  <span id="planStreamStatus" class="live-pill hidden">规划中...</span>
+                </div>
+                <button id="addSegmentBtn" class="btn btn-ghost btn-sm" type="button">+ 添加分镜段</button>
+              </div>
+              <div id="outlineCards" class="outline-cards">
+                <div class="empty-state">
+                  点击上方「生成结构化细纲」由 Tool Calling 自动拆解，或点「+ 添加分镜段」手工编排。
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 视图 B：正文写作（出版级纸张呼吸感，独享整块主视口） -->
+        <section id="writeView" class="stage-view">
+          <!-- 极简次级工具条 -->
+          <div class="editor-subbar" id="editorSubbar">
+            <div class="subbar-left">
+              <div class="mode-pills" role="tablist">
+                <button id="modeEditBtn" class="mode-pill active" type="button"><span class="mode-lbl-full">纯享</span>编辑</button>
+                <button id="modeReadBtn" class="mode-pill" type="button"><span class="mode-lbl-full">精读</span>批注</button>
+                <button id="modeBookBtn" class="mode-pill" type="button">阅读<span class="mode-lbl-full">模式</span></button>
+              </div>
+              <span id="proseStats" class="stat-text">0 字 · 0 段</span>
+              <span id="streamStatus" class="live-pill hidden">写作中...</span>
+            </div>
+
+            <div class="subbar-right">
+              <div id="bookFontControls" class="book-font-controls hidden" aria-label="阅读排版调节">
+                <button id="bookPagingToggleBtn" class="subbar-compact-btn book-paging-btn" type="button" title="切换竖向滚动 / 横向翻页">横向翻页</button>
+                <button id="bookFontDecBtn" class="font-size-btn" type="button" title="缩小阅读字号 (最小 14px)">A-</button>
+                <span id="bookFontSizeVal" class="font-size-val">17px</span>
+                <button id="bookFontIncBtn" class="font-size-btn" type="button" title="放大阅读字号 (最大 26px)">A+</button>
+              </div>
+
+              <div id="editorEditTools" class="editor-edit-tools">
+                <span id="autosaveHint" class="autosave-text"></span>
+                <button id="undoBtn" class="icon-btn" disabled type="button" title="撤销">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+                </button>
+                <button id="redoBtn" class="icon-btn" disabled type="button" title="重做">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+                </button>
+                <span id="barDividerEdit" class="bar-divider"></span>
+                <button id="copyBtn" class="icon-btn" type="button" title="复制纯正文">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+                <button id="saveChapterBtn" class="icon-btn" type="button" title="保存章节 (Ctrl+S)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                </button>
+                <button id="exportTxtBtn" class="icon-btn" type="button" title="导出 TXT">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </button>
+              </div>
+
+              <div id="mobileToolsAnchor" class="mobile-tools-anchor">
+                <button id="mobileToolsBtn" class="subbar-compact-btn" type="button" title="展开编辑快捷工具" aria-expanded="false">工具 ⋯</button>
+                <div id="mobileToolsMenu" class="mobile-tools-menu hidden" role="menu">
+                  <button id="mToolUndoBtn" class="mobile-tool-item" type="button" role="menuitem">撤销</button>
+                  <button id="mToolRedoBtn" class="mobile-tool-item" type="button" role="menuitem">重做</button>
+                  <span class="mobile-tool-sep"></span>
+                  <button id="mToolCopyBtn" class="mobile-tool-item" type="button" role="menuitem">复制纯正文</button>
+                  <button id="mToolSaveBtn" class="mobile-tool-item" type="button" role="menuitem">保存章节</button>
+                  <button id="mToolExportBtn" class="mobile-tool-item" type="button" role="menuitem">导出 TXT</button>
+                </div>
+              </div>
+
+              <button id="toggleChromeBtn" class="subbar-compact-btn chrome-collapse-btn" type="button" title="收起上方顶栏与模式栏进入全屏沉浸">▲ <span class="chrome-lbl">收起顶栏</span></button>
+            </div>
+          </div>
+
+          <!-- 实时长尾随机采样提示条（写作开启抽签时自动亮出本段抽中词，支持收起/关闭） -->
+          <div id="activeSeedBanner" class="active-seed-banner hidden">
+            <div class="seed-banner-main">
+              <span id="activeSeedSummary" class="seed-banner-summary"></span>
+              <div id="activeSeedChips" class="seed-banner-chips"></div>
+            </div>
+            <div class="seed-banner-actions">
+              <button id="toggleSeedBannerBtn" class="text-btn seed-banner-btn" type="button" title="收起或展开抽签词条">收起 ▲</button>
+              <button id="closeSeedBannerBtn" class="text-btn seed-banner-btn" type="button" title="隐藏提示条">✕</button>
+            </div>
+          </div>
+
+          <!-- 断点中断与一键续写提示条（模型空响应/中断/手动停止时清晰展示，不再误以为仍在生成） -->
+          <div id="writeResumeBanner" class="write-resume-banner hidden" role="alert">
+            <div class="resume-banner-text">
+              <strong id="writeResumeTitle">生成已停止</strong>
+              <span id="writeResumeDetail"></span>
+            </div>
+            <div class="resume-banner-actions">
+              <button id="resumeWriteFromSegBtn" class="btn btn-amber btn-xs" type="button">▶ 从断点续写</button>
+              <button id="closeWriteResumeBannerBtn" class="text-btn" type="button" title="关闭提示">✕</button>
+            </div>
+          </div>
+
+          <!-- 居中纸张阅读与写作画布 -->
+          <div class="paper-viewport" id="paperViewport">
+            <div class="paper-sheet" id="paperSheet">
+              <textarea id="proseEditor" class="prose-editor" placeholder="在这里直接开始落笔，或切换到「构思与分镜」拆出细纲后一键流式成稿。也可以粘贴任意旧稿，直接做 0 成本体检与微创手术……"></textarea>
+              <div id="proseReader" class="prose-reader hidden"></div>
+              <div id="proseBookReader" class="prose-book-reader hidden" aria-label="纯粹阅读模式"></div>
+            </div>
+            <div id="bookPageFooter" class="book-page-footer hidden" aria-live="polite">
+              <span id="bookFooterTitle" class="book-footer-title"></span>
+              <span id="bookFooterPage" class="book-footer-page">1 / 1</span>
+            </div>
+          </div>
+
+          <!-- 悬浮玻璃命令坞（永远清晰、绝不裁切） -->
+          <div class="command-dock-wrap">
+            <div class="command-dock">
+              <button id="writeBtn" class="dock-btn dock-primary" type="button" title="按当前细纲流式逐段写作">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span>逐段写作</span>
+              </button>
+              <button id="stopBtn" class="dock-btn dock-danger hidden" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+                <span>停止生成</span>
+              </button>
+              <span class="dock-sep"></span>
+              <button id="lintBtn" class="dock-btn" type="button" title="0 成本毫秒级静态体检 (Ctrl+Shift+L)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <span>静态体检</span>
+              </button>
+              <button id="surgeryBtn" class="dock-btn dock-amber" type="button" title="仅针对报错段与人工批注做局部微创替换">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                <span>微创手术</span>
+              </button>
+              <button id="diagnoseBtn" class="dock-btn" type="button" title="单次读者/责编吐槽诊断（不进自动循环）">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span>读者诊断</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- 右栏：Prose-as-Code 审校与微创台（对称极窄图标轨） -->
+      <aside class="rail rail-right" id="harnessPanel">
+        <!-- 折叠态极窄竖条（52px） -->
+        <div class="rail-mini-bar right-mini-bar" aria-label="右侧审校快捷导航">
+          <button id="miniExpandRightBtn" class="mini-rail-btn" type="button" title="展开右侧审校栏" aria-label="展开右侧栏">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <span class="mini-rail-sep"></span>
+          <button id="miniLintBtn" class="mini-rail-btn active" data-right-tab="lint" type="button" title="体检与批注" aria-label="体检与批注">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <span id="miniIssueBadge" class="mini-rail-badge hidden">0</span>
+          </button>
+          <button id="miniDiffBtn" class="mini-rail-btn" data-right-tab="diff" type="button" title="手术对比" aria-label="手术对比">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+          </button>
+          <button id="miniDiagnoseBtn" class="mini-rail-btn" data-right-tab="diagnose" type="button" title="诊断与开销" aria-label="诊断与开销">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </button>
+        </div>
+
+        <!-- 展开态完整审校栏 -->
+        <div class="rail-expanded-body">
+          <div class="right-rail-header">
+            <div class="inspector-tabs" role="tablist">
+              <button class="ins-tab active" data-tab="lint" type="button">
+                体检与批注 <span id="issueCountBadge" class="ins-badge">0</span>
+              </button>
+              <button class="ins-tab" data-tab="diff" type="button">手术对比</button>
+              <button class="ins-tab" data-tab="diagnose" type="button">诊断与开销</button>
+            </div>
+            <button id="collapseRightBtn" class="icon-btn right-collapse-btn" type="button" title="收起为窄图标栏" aria-label="收起右侧栏">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <button id="closeRightDrawerBtn" class="icon-btn drawer-close-btn" type="button" title="关闭右侧抽屉" aria-label="关闭右侧抽屉">✕</button>
+          </div>
+
+          <!-- Tab 1: 体检与批注 -->
+          <div id="tab-lint" class="ins-pane active">
+            <div class="ins-block">
+              <div class="ins-head">
+                <span>静态体检</span>
+                <span id="lintSummaryText" class="muted-text">尚未体检</span>
+              </div>
+              <div id="lintList" class="ins-list">
+                <div class="empty-state compact">点击底部「静态体检」，0 Token 扫描禁词、AI 烂梗、重复词、砖头段与未闭合引号。</div>
+              </div>
+            </div>
+
+            <div class="ins-block">
+              <div class="ins-head">
+                <span>人工批注</span>
+                <button id="clearAnnBtn" class="text-btn" type="button">清空</button>
+              </div>
+              <div id="annotationsList" class="ins-list">
+                <div class="empty-state compact">切换到「精读批注」模式，划选任意句子或点段落「批注」精准下发指令。</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: 手术对比 -->
+          <div id="tab-diff" class="ins-pane">
+            <div class="ins-head">
+              <span>Code Harness 手术 <span id="diffStatusBadge" class="status-tag hidden"></span></span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button id="stopSurgeryBtn" class="btn btn-danger-outline btn-xs hidden" type="button">停止手术</button>
+                <button id="rollbackSurgeryBtn" class="text-btn text-danger hidden" type="button">撤销整次手术</button>
+              </div>
+            </div>
+            <div id="surgeryMeta" class="meta-strip hidden"></div>
+            <!-- Agent 实时口头汇报与对话流（大白话播报每一步发现了什么、正在做什么） -->
+            <div id="surgeryReportFeed" class="surgery-report-feed hidden"></div>
+            <details id="surgeryTraceDetails" class="surgery-trace-details hidden">
+              <summary id="surgeryTraceSummary">底层工具调用明细</summary>
+              <div id="surgeryTraceList" class="surgery-trace-list"></div>
+            </details>
+            <!-- 继续与本次手术 Agent 多轮对话（保留工作区记忆与 KV 缓存） -->
+            <div id="surgeryFollowupBox" class="surgery-followup-box hidden">
+              <div class="surgery-followup-head">
+                <span>继续与本次手术 Agent 对话</span>
+                <span id="surgeryTurnPill" class="muted-text">第 1 轮</span>
+              </div>
+              <div class="surgery-followup-row">
+                <textarea id="surgeryFollowupInput" rows="2" placeholder="继续提要求（如：P21 改口语一点、再搜一下“轻轻”、把结尾收紧）…"></textarea>
+                <button id="surgeryFollowupBtn" class="btn btn-amber btn-xs" type="button">继续修改</button>
+              </div>
+            </div>
+            <details id="surgeryOpsDetails" class="surgery-ops-details" open>
+              <summary class="surgery-ops-summary">
+                <span id="surgeryOpsSummaryText">修改内容</span>
+                <span class="muted-text surgery-ops-hint">点击收起 / 展开</span>
+              </summary>
+              <div id="diffOpsList" class="diff-ops-list">
+                <div class="empty-state compact">点击「微创手术」启动 Code Harness：Agent 将读取设定积木、细纲、用户输入与静态体检，主动检索漏网文病，逐段微创修改并过门禁验收。</div>
+              </div>
+            </details>
+            <details id="rawDiffDetails" class="raw-diff-details hidden">
+              <summary>查看原始 Unified Diff</summary>
+              <div id="diffViewer" class="diff-viewer"></div>
+            </details>
+          </div>
+
+          <!-- Tab 3: 诊断与开销 -->
+          <div id="tab-diagnose" class="ins-pane">
+            <div class="ins-block">
+              <div class="ins-head">
+                <span>读者 / 责编诊断</span>
+                <button id="panelDiagnoseBtn" class="btn btn-amber btn-xs" type="button" title="按需触发单次读者/责编诊断">开始诊断</button>
+              </div>
+              <div id="diagnoseBox" class="diagnose-card">
+                <div class="empty-state compact">点击上方「开始诊断」按钮后按需启动单次读者/责编点评（不自动消耗 Token）。</div>
+              </div>
+            </div>
+
+            <div class="ins-block">
+              <div class="ins-head">
+                <span>本次会话开销</span>
+                <button id="refreshBillingBtn" class="text-btn model-refresh-btn" type="button" title="从网关刷新真实账户余额与实扣统计">刷新余额 ↻</button>
+              </div>
+              <div class="metrics-grid">
+                <div class="metric-tile"><span class="m-k">调用次数</span><strong id="mCalls">0 次</strong></div>
+                <div class="metric-tile"><span class="m-k">累计耗时</span><strong id="mTime">0.0s</strong></div>
+                <div class="metric-tile"><span class="m-k">输入 Token</span><strong id="mPrompt">0</strong></div>
+                <div class="metric-tile"><span class="m-k">输出 Token</span><strong id="mComp">0</strong></div>
+                <div class="metric-tile">
+                  <span class="m-k">缓存命中</span>
+                  <strong id="mCached">0</strong>
+                  <span id="mCacheRate" class="m-sub">命中率 0.0%</span>
+                </div>
+                <div class="metric-tile">
+                  <span class="m-k">账户余额</span>
+                  <strong id="mBalance">--</strong>
+                  <span id="mSessionCost" class="m-sub">本次实扣 $0.0000</span>
+                </div>
+              </div>
+              <div id="stageMetricsList" class="stage-metrics"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <!-- 移动端抽屉全屏半透明遮罩层 -->
+    <div id="drawerBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+
+    <!-- 沉浸全屏模式下的极简边缘浮标（不遮挡阅读正文） -->
+    <button id="chromeRestorePill" class="chrome-restore-pill hidden" type="button" aria-label="展开顶栏" title="展开顶栏与模式栏">
+      <span>展开栏</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+
+    <!-- 阅读模式极简浮动控制面板 HUD（轻点正文中央呼出/收起） -->
+    <div id="readerFloatingHud" class="reader-floating-hud hidden" role="toolbar" aria-label="沉浸阅读设置菜单">
+      <!-- 行 1：快捷导航、模式、历史、翻页模式 -->
+      <div class="hud-row hud-row-nav">
+        <button id="hudShowChromeBtn" class="hud-btn hud-btn-accent" type="button" title="展开顶栏">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          <span>展开顶栏</span>
+        </button>
+        <div class="hud-mode-group" role="group" aria-label="切换模式">
+          <button class="hud-mode-btn" data-hud-mode="book" type="button">阅读</button>
+          <button class="hud-mode-btn" data-hud-mode="read" type="button">批注</button>
+          <button class="hud-mode-btn" data-hud-mode="edit" type="button">编辑</button>
+        </div>
+        <button id="hudHistoryBtn" class="hud-btn" type="button" title="历史章节">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+          <span>历史</span>
+        </button>
+        <button id="hudPagingToggleBtn" class="hud-btn hud-paging-btn" type="button" title="切换竖向滚动与横向翻页">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span id="hudPagingLabel">横向翻页</span>
+        </button>
+      </div>
+
+      <!-- 行 2：阅读亮度滑块 -->
+      <div class="hud-row hud-row-slider">
+        <span class="hud-label">亮度</span>
+        <svg class="hud-dim-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <input id="hudBrightnessRange" class="hud-range" type="range" min="35" max="100" step="1" value="100" aria-label="阅读亮度" />
+        <span id="hudBrightnessVal" class="hud-val-mono">100%</span>
+      </div>
+
+      <!-- 行 3：字号 + 行距 + 字体 -->
+      <div class="hud-row hud-row-typo">
+        <div class="hud-font-group" aria-label="阅读字号">
+          <button id="hudFontDecBtn" class="hud-btn hud-font-btn" type="button" title="缩小字号">A-</button>
+          <span id="hudFontSizeVal" class="hud-font-val">17</span>
+          <button id="hudFontIncBtn" class="hud-btn hud-font-btn" type="button" title="放大字号">A+</button>
+        </div>
+        <div class="hud-seg-group" role="group" aria-label="行距">
+          <button class="hud-seg-btn hud-lh-btn" data-lh="1.7" type="button">紧</button>
+          <button class="hud-seg-btn hud-lh-btn active" data-lh="2.0" type="button">适</button>
+          <button class="hud-seg-btn hud-lh-btn" data-lh="2.3" type="button">宽</button>
+        </div>
+        <div class="hud-seg-group" role="group" aria-label="字体">
+          <button class="hud-seg-btn hud-ff-btn active" data-ff="serif" type="button">宋体</button>
+          <button class="hud-seg-btn hud-ff-btn" data-ff="sans" type="button">黑体</button>
+        </div>
+      </div>
+
+      <!-- 行 4：5 套阅读主题（暗夜 / 纯黑 / 暖白 / 羊皮 / 护眼绿） -->
+      <div class="hud-row hud-row-themes" role="group" aria-label="阅读主题">
+        <span class="hud-label">主题</span>
+        <div class="hud-theme-swatches">
+          <button class="hud-theme-swatch" data-theme-pick="dark" type="button" title="暗夜墨韵">
+            <span class="swatch-dot swatch-dark"></span><span>暗夜</span>
+          </button>
+          <button class="hud-theme-swatch" data-theme-pick="oled" type="button" title="深夜纯黑 OLED">
+            <span class="swatch-dot swatch-oled"></span><span>纯黑</span>
+          </button>
+          <button class="hud-theme-swatch" data-theme-pick="light" type="button" title="羊皮暖纸">
+            <span class="swatch-dot swatch-light"></span><span>暖白</span>
+          </button>
+          <button class="hud-theme-swatch" data-theme-pick="sepia" type="button" title="复古羊皮纸">
+            <span class="swatch-dot swatch-sepia"></span><span>羊皮</span>
+          </button>
+          <button class="hud-theme-swatch" data-theme-pick="green" type="button" title="护眼豆沙绿">
+            <span class="swatch-dot swatch-green"></span><span>护眼</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 阅读护眼亮度调暗遮罩层（不拦截任何点击/滑动） -->
+    <div id="readerBrightnessOverlay" class="reader-brightness-overlay" aria-hidden="true"></div>
+  </div>
+
+  <!-- 划词浮动批注按钮 -->
+  <button id="selectionAnnBtn" class="floating-ann-btn hidden" type="button">批注选中片段</button>
+
+  <!-- 积木块编辑弹窗 -->
+  <div id="blockModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="blockModalTitle">编辑设定积木</h3>
+        <button class="icon-btn modal-close" data-close="blockModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <input id="blockEditName" type="hidden" />
+        <label class="field"><span>标题</span><input id="blockEditTitle" type="text" placeholder="如：核心角色卡" /></label>
+        <div class="field-row">
+          <label class="field"><span>排序权重（越小越靠前）</span><input id="blockEditPriority" type="number" value="100" /></label>
+          <label class="switch-field">
+            <input id="blockEditEnabled" type="checkbox" class="toggle-switch" checked />
+            <span id="blockEditEnabledLabel">当前启用</span>
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-inline-head">
+            <span>Markdown 设定内容</span>
+            <span id="blockEditLiveStats" class="muted-text">0 字 · ~0 tokens</span>
+          </span>
+          <textarea id="blockEditContent" rows="12" placeholder="写下角色设定、世界观法则或文风范例..."></textarea>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button id="deleteBlockBtn" class="btn btn-danger-outline hidden" type="button">删除积木</button>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" data-close="blockModal" type="button">取消</button>
+        <button id="saveBlockBtn" class="btn btn-primary" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- API 配置弹窗 -->
+  <div id="apiModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>API 网关与衔接设置</h3>
+        <button class="icon-btn modal-close" data-close="apiModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- 子号专属：当前空间额度与 API 来源切换卡片（仅 config.quota 存在时显示） -->
+        <div id="tenantQuotaCard" class="tenant-quota-card hidden">
+          <div class="tenant-quota-head">
+            <div class="tenant-quota-title">
+              <span class="quota-dot"></span>
+              <span>当前空间额度与 API 来源</span>
+            </div>
+            <span id="tenantQuotaModeBadge" class="auth-role-badge">主号赠额</span>
+          </div>
+          <div id="tenantQuotaStats" class="tenant-quota-stats">
+            <div class="quota-stat-row">
+              <span id="tenantQuotaSummaryText">剩余 $0.0000 / 总额 $0.00</span>
+              <span id="tenantQuotaUsedText" class="muted-text">已用 $0.0000</span>
+            </div>
+            <div class="quota-progress-track">
+              <div id="tenantQuotaProgressBar" class="quota-progress-fill" style="width:0%"></div>
+            </div>
+          </div>
+          <div id="tenantNoQuotaNotice" class="tenant-no-quota-notice hidden">
+            主号未给当前空间分配额度，请填写你自己的 Base URL 与 API Key 后开始创作。
+          </div>
+          <div id="tenantSourceToggle" class="tenant-source-toggle" role="radiogroup" aria-label="选择 API 来源">
+            <label class="source-option" id="sourceOptionHost">
+              <input id="apiSourceHostRadio" type="radio" name="apiSourceMode" value="host" />
+              <div class="source-option-body">
+                <strong>使用主号赠送额度</strong>
+                <span>免填 Key，直接消耗上方赠送额度</span>
+              </div>
+            </label>
+            <label class="source-option" id="sourceOptionOwn">
+              <input id="apiSourceOwnRadio" type="radio" name="apiSourceMode" value="own" />
+              <div class="source-option-body">
+                <strong>使用我自己的 API Key</strong>
+                <span>仅保存在当前独立空间，不扣主号赠额</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div id="apiOwnFieldsWrap" class="api-own-fields-wrap">
+          <label class="field"><span>Base URL</span><input id="cfgBaseUrl" type="text" placeholder="https://api.openai.com/v1" /></label>
+          <label class="field">
+            <span>API Key（留空保持当前：<code id="cfgKeyMask">未配置</code>）</span>
+            <input id="cfgApiKey" type="password" placeholder="sk-..." />
+          </label>
+        </div>
+        <div class="field">
+          <span class="field-inline-head">
+            <span>本章前文带入上限（0 = 带入本章全部已写前文）</span>
+            <span class="muted-text">彻底避免跨段穿帮</span>
+          </span>
+          <div class="pop-budget-row">
+            <input id="cfgTailChars" type="number" min="0" max="30000" step="500" value="0" />
+            <div class="budget-presets" data-tail-group="modal">
+              <button type="button" class="budget-chip tail-chip" data-tail="0">全部(0)</button>
+              <button type="button" class="budget-chip tail-chip" data-tail="4000">4000字</button>
+              <button type="button" class="budget-chip tail-chip" data-tail="8000">8000字</button>
+            </div>
+          </div>
+        </div>
+        <div class="field-row-2x2">
+          <label class="field">
+            <span>写作思考强度</span>
+            <select id="cfgWriterReasoning">
+              <option value="auto">默认 (自动)</option>
+              <option value="none">关闭 (极速省费)</option>
+              <option value="minimal">极简 (Minimal)</option>
+              <option value="low">轻度 (Low)</option>
+              <option value="medium">中度 (Medium)</option>
+              <option value="high">深度 (High)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>细纲规划思考</span>
+            <select id="cfgToolReasoning">
+              <option value="auto">默认 (自动)</option>
+              <option value="none">关闭 (极速)</option>
+              <option value="minimal">极简 (Minimal)</option>
+              <option value="low">轻度 (Low)</option>
+              <option value="medium">中度 (Medium)</option>
+              <option value="high">深度 (High)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>手术 / 诊断思考</span>
+            <select id="cfgSurgeryReasoning">
+              <option value="auto">默认 (自动)</option>
+              <option value="none">关闭 (极速)</option>
+              <option value="minimal">极简 (Minimal)</option>
+              <option value="low">轻度 (Low)</option>
+              <option value="medium">中度 (Medium)</option>
+              <option value="high">深度 (High)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>词库生成思考强度</span>
+            <select id="cfgBankReasoning">
+              <option value="low">轻度 (推荐)</option>
+              <option value="none">关闭 (极速)</option>
+              <option value="minimal">极简 (Minimal)</option>
+              <option value="auto">默认 (自动)</option>
+              <option value="medium">中度 (Medium)</option>
+              <option value="high">深度 (High)</option>
+            </select>
+          </label>
+        </div>
+        <div class="field">
+          <span class="field-inline-head">
+            <span>思考 Token 预算上限（0 = 模型默认不限）</span>
+            <span class="muted-text">支持 Claude / Qwen / DeepSeek 等</span>
+          </span>
+          <div class="pop-budget-row">
+            <input id="cfgThinkingBudget" type="number" min="0" max="32768" step="256" value="0" />
+            <div class="budget-presets" data-budget-group="modal">
+              <button type="button" class="budget-chip" data-budget="0">自动</button>
+              <button type="button" class="budget-chip" data-budget="1024">1024</button>
+              <button type="button" class="budget-chip" data-budget="2048">2048</button>
+              <button type="button" class="budget-chip" data-budget="4096">4096</button>
+              <button type="button" class="budget-chip" data-budget="8192">8192</button>
+            </div>
+          </div>
+          <span class="muted-text">提示：关闭或设为「轻度」可明显提速并省 Token；若所选模型不支持思考参数，后端会自动降级兼容不报错。</span>
+        </div>
+        <div id="connTestResult" class="muted-text"></div>
+
+        <!-- 当前登录空间状态条（启用口令鉴权时显示） -->
+        <div id="authStatusSection" class="auth-status-section hidden">
+          <div class="auth-status-info">
+            <div class="auth-status-title">
+              <span class="auth-dot"></span>
+              <span>当前空间：<strong id="authSpaceLabel">主空间</strong></span>
+              <span id="authRoleBadge" class="auth-role-badge">管理员</span>
+            </div>
+            <div class="auth-status-meta">空间 ID：<code id="authTenantId">default</code></div>
+          </div>
+          <div class="auth-status-actions">
+            <button id="openHubFromApiBtn" class="btn btn-amber btn-sm hidden" type="button">打开密钥分发中心 →</button>
+            <button id="logoutBtn" class="btn btn-danger-outline btn-sm" type="button">退出登录 / 切换口令</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="testConnBtn" class="btn btn-ghost btn-sm" type="button">测试网关连通性</button>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" data-close="apiModal" type="button">取消</button>
+        <button id="saveApiBtn" class="btn btn-primary" type="button">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 章节存档弹窗 -->
+  <div id="chaptersModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>章节存档</h3>
+        <button class="icon-btn modal-close" data-close="chaptersModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <input id="chapterSearchInput" type="text" placeholder="按标题或正文片段检索..." />
+        <div id="chaptersList" class="chapters-list"></div>
+      </div>
+      <div class="modal-foot">
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" data-close="chaptersModal" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 批注输入弹窗 -->
+  <div id="annModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3 id="annModalTitle">添加人工批注</h3>
+        <button class="icon-btn modal-close" data-close="annModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="annParaPreview" class="quote-preview"></div>
+        <label class="field">
+          <span>微创修改指令</span>
+          <textarea id="annCommentInput" rows="3" placeholder="例如：把这句对话改得更干脆毒舌，删掉多余解释..."></textarea>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" data-close="annModal" type="button">取消</button>
+        <button id="confirmAnnBtn" class="btn btn-amber" type="button">添加批注</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主号专属：独立「密钥分发中心」弹窗 -->
+  <div id="passcodeHubModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="passcodeHubTitle">
+    <div class="modal-card modal-hub">
+      <div class="modal-head hub-modal-head">
+        <div class="hub-head-title">
+          <svg class="hub-title-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.85 12.15 21 2"/><path d="m18 5 3 3"/><path d="m15 8 2 2"/></svg>
+          <h3 id="passcodeHubTitle">密钥分发中心</h3>
+        </div>
+        <div class="hub-head-right">
+          <div id="hubSudoStatusBar" class="hub-sudo-status-bar hidden">
+            <span id="hubSudoBadge" class="hub-sudo-badge">管理态已解锁</span>
+            <button id="adminSudoLockBtn" class="btn btn-ghost btn-xs hub-lock-btn" type="button" title="立即锁定管理台">🔒 锁定</button>
+          </div>
+          <button class="icon-btn modal-close" data-close="passcodeHubModal" type="button" aria-label="关闭密钥分发中心">✕</button>
+        </div>
+      </div>
+
+      <div class="modal-body hub-modal-body">
+        <!-- 二级密码解锁卡片 -->
+        <div id="hubSudoGate" class="hub-sudo-gate hidden">
+          <div class="hub-sudo-ico-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h4 class="hub-sudo-title">主号二级密码验证</h4>
+          <p class="hub-sudo-desc">分发子号口令与调整主号赠额涉及密钥安全，请先验证二级管理密码。</p>
+          <div class="hub-sudo-form">
+            <input id="adminSudoPwdInput" type="password" autocomplete="current-password" placeholder="输入主号二级管理密码..." />
+            <button id="adminSudoVerifyBtn" class="btn btn-amber" type="button">验证进入</button>
+          </div>
+          <div id="adminSudoError" class="hub-sudo-error hidden"></div>
+        </div>
+
+        <!-- 已解锁管理台主体 -->
+        <div id="hubContent" class="hub-content">
+          <div class="hub-intro-row">
+            <p class="muted-text">每个子号拥有完全独立的章节、积木与词库空间，支持赠送主号额度或仅自带 Key。</p>
+            <button id="hubRefreshPasscodesBtn" class="text-btn model-refresh-btn" type="button">刷新 ↻</button>
+          </div>
+
+          <!-- 分配新子号表单 -->
+          <div class="hub-create-card">
+            <div class="hub-create-card-head">
+              <span class="label-caps">分配新子号</span>
+            </div>
+            <div class="passcode-create-grid">
+              <label class="field">
+                <span>备注名</span>
+                <input id="hubNewLabel" type="text" placeholder="如：朋友A" maxlength="40" />
+              </label>
+              <label class="field">
+                <span>自定义口令</span>
+                <input id="hubNewPasscode" type="text" placeholder="留空自动生成随机口令" autocomplete="off" />
+              </label>
+            </div>
+            <div class="hub-quota-field">
+              <span class="field-inline-head">
+                <span class="hub-field-label">赠送主号额度（USD）</span>
+                <span class="muted-text">0 = 仅自带 API Key</span>
+              </span>
+              <div class="hub-quota-input-row">
+                <div class="hub-usd-wrap">
+                  <span class="hub-usd-prefix">$</span>
+                  <input id="hubNewQuotaUsd" type="number" min="0" step="0.1" value="0" aria-label="赠送主号额度（USD）" />
+                </div>
+                <div class="hub-quota-presets" role="group" aria-label="额度快捷预设">
+                  <button type="button" class="budget-chip hub-quota-chip active" data-quota="0">仅自带Key ($0)</button>
+                  <button type="button" class="budget-chip hub-quota-chip" data-quota="0.2">$0.2</button>
+                  <button type="button" class="budget-chip hub-quota-chip" data-quota="0.5">$0.5</button>
+                  <button type="button" class="budget-chip hub-quota-chip" data-quota="1">$1.0</button>
+                  <button type="button" class="budget-chip hub-quota-chip" data-quota="2">$2.0</button>
+                </div>
+              </div>
+            </div>
+            <div class="passcode-create-foot">
+              <label class="passcode-copy-check">
+                <input id="hubCopyBlocks" type="checkbox" class="toggle-switch" checked />
+                <span>复制主空间设定积木块</span>
+              </label>
+              <button id="hubCreatePasscodeBtn" class="btn btn-amber btn-sm" type="button">+ 分配新子号</button>
+            </div>
+          </div>
+
+          <!-- 分发成功一键分享卡片 -->
+          <div id="hubShareCard" class="hub-share-card hidden">
+            <div class="created-passcode-head">
+              <span>新子号已创建 · 请立即复制发给朋友</span>
+              <button id="hubDismissShareBtn" class="text-btn" type="button">收起</button>
+            </div>
+            <div class="hub-share-grid">
+              <div class="hub-share-kv">
+                <span class="hub-share-k">备注名</span>
+                <strong id="hubShareLabel"></strong>
+              </div>
+              <div class="hub-share-kv">
+                <span class="hub-share-k">额度说明</span>
+                <span id="hubShareQuotaText" class="hub-share-quota"></span>
+              </div>
+              <div class="hub-share-kv hub-share-full">
+                <span class="hub-share-k">专属口令（仅展示一次）</span>
+                <code id="hubShareCode" class="created-passcode-code"></code>
+              </div>
+              <div class="hub-share-kv hub-share-full">
+                <span class="hub-share-k">访问网址</span>
+                <code id="hubShareUrl" class="hub-share-url"></code>
+              </div>
+            </div>
+            <div class="hub-share-actions">
+              <button id="hubCopyCodeBtn" class="btn btn-ghost btn-sm" type="button">复制口令</button>
+              <button id="hubCopyGuideBtn" class="btn btn-primary btn-sm" type="button">复制发给朋友的完整引导</button>
+            </div>
+          </div>
+
+          <!-- 已分配子号列表 -->
+          <div class="hub-list-section">
+            <div class="hub-list-head">
+              <span class="label-caps">已分配子号</span>
+              <span id="hubCountChip" class="muted-text">0 个空间</span>
+            </div>
+            <div id="hubPasscodesList" class="passcodes-list">
+              <div class="empty-state compact">暂无额外分配的子号空间</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <span class="muted-text hub-foot-note">子号数据与主号完全隔离，撤销口令后立即无法登录</span>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" data-close="passcodeHubModal" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知（右上角静谧浮条） -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js?v=20270101g"></script>
+</body>
+</html>

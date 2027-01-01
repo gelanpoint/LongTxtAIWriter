@@ -1,0 +1,23 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+history/
+logs/
+output/
+tmp/
+config/Hemini-*.json
+
+# Runtime workspace data (keep only curated default writing block templates)
+workspace/*
+!workspace/blocks/
+workspace/blocks/*
+!workspace/blocks/04_anti_ai_rules.md
+!workspace/blocks/05_qidian_rubric.md
+!workspace/blocks/06_natural_dialogue.md
+!workspace/blocks/07_style_register.md
+!workspace/blocks/08_anti_overlord.md
+!workspace/blocks/09_narrative_craft.md

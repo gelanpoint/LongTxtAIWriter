@@ -1,25 +1,41 @@
 api_keys:
-  claude:
-    base_url: https://api.anthropic.com/v1
+  openai:
+    base_url: https://api.openai.com/v1
     key: ''
   deepseek:
     base_url: https://api.deepseek.com/v1
-    key: sk-bd85aa5dd9384331a34bf1f82b2f98b1
-  openai:
-    base_url: https://api.openai.com/v1
-    key: sk-bd85aa5dd9384331a34bf1f82b2f98b1
+    key: ''
+recommended_models:
+  - id: kimi-k3.2-flash
+    label: "Kimi K3.2 Flash（正剧白菜价主力 / 控字极稳）"
+    role: all
+  - id: deepseek-v4.1-flash
+    label: "DeepSeek V4.1 Flash（高性价比 / 接地气口语）"
+    role: all
+  - id: deepseek-v4.1-flash-uncensored
+    label: "DeepSeek V4.1 Flash Uncensored（去审查稳重主力）"
+    role: writer
+  - id: qwen4-35b-a3b-abliterated
+    label: "Qwen4 35B-A3B Abliterated（极速去审查 / 互动活）"
+    role: writer
+  - id: claude-haiku-5-5
+    label: "Claude Haiku 5.5（平民价质感天花板）"
+    role: writer
+  - id: deepseek-v4-pro-0813
+    label: "DeepSeek V4 Pro 0813（极速黑马 / 铺量稳）"
+    role: all
+  - id: claude-opus-4-6
+    label: "Claude Opus 4.6（旗舰文笔参考）"
+    role: writer
+  - id: kimi-k3.1-pro
+    label: "Kimi K3.1 Pro（对话灵气强）"
+    role: writer
 default_params:
-  max_tokens: 64000
-  temperature: 0.7
+  max_tokens: 8000
+  temperature: 0.75
   top_p: 0.9
-fill_mode: 1
-long_text_mode: false
+long_text_mode: true
 max_retries: 3
-max_segments: 5
-other_model:
-  api_key: sk-jWL2ZNkYQnM5Fj2ZpJ0fHySfuaW6cGOi5wqR0SpxWLqFpnuo
-  base_url: https://api.cervus.top/v1
-  model_name: '[K2]gemini-2.5-pro'
-rate_limit: 5
+max_segments: 3
 retry_delay: 1
-timeout: 1000
+timeout: 120
